@@ -1,35 +1,65 @@
-# Delivery subagents
+# Delivery team
 
-Four Claude Code subagents that take a product brief through to reviewed code: a product manager, a planner (technical lead), a developer and a reviewer. Copy the four `.md` files into your project's `.claude/agents/` directory (or `~/.claude/agents/` to use them everywhere). This README can sit alongside them; files without a `name` field are ignored as agent definitions.
+Four Claude Code agents that take a product brief through to reviewed code as an [agent team](https://code.claude.com/docs/en/agent-teams): a planner (technical lead), a product manager, a developer and a reviewer. The planner is the team lead: it is the session you start and talk to. It spawns the other three as teammates, each in its own tmux pane.
 
-If `.claude/agents/` did not exist when your session started, restart Claude Code once so it picks the directory up.
+Agent teams are experimental in Claude Code. These definitions were tested with Claude Code 2.1.332 and tmux 3.4 on Linux.
+
+## Set-up
+
+1. Install [tmux](https://github.com/tmux/tmux/wiki/Installing).
+2. Copy the four `.md` files from `agents/` into your project's `.claude/agents/` directory (or `~/.claude/agents/` to use them everywhere). This README can sit alongside them; files without a `name` field are ignored as agent definitions.
+3. Start tmux in the project directory, then start the planner:
+
+```bash
+tmux new -s delivery
+claude --agent planner --teammate-mode auto \
+  --settings '{"env":{"CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS":"1"}}'
+```
+
+The first time, Claude Code asks whether you trust the folder. The agent definitions load only from a trusted folder.
+
+The flags turn agent teams on for this session only. Turning them on in a settings file also works, but it then applies to every session in the project, where any subagent Claude names launches as a teammate.
 
 ## Roles
 
-| Agent | Owns | Decides | Tools |
-| :- | :- | :- | :- |
-| `product-manager` | Product spec | What and why: scope, priority, acceptance criteria | Read, Write, Edit, Glob, Grep |
-| `planner` | Plan, task specs, ADRs | How: architecture, task breakdown, sequencing | Read, Write, Edit, Glob, Grep, Bash, Agent |
-| `developer` | Code and tests for one task | Implementation detail within the task | Read, Write, Edit, Glob, Grep, Bash |
-| `reviewer` | Review of one task | Verdict on the change | Read, Glob, Grep, Bash |
+| Agent | Runs as | Owns | Decides | Tools |
+| :- | :- | :- | :- | :- |
+| `planner` | Team lead, the main session | Plan, task specs, ADRs | How: architecture, task breakdown, sequencing | Read, Write, Edit, Glob, Grep, Bash, Agent, SendMessage |
+| `product-manager` | Teammate | Product spec | What and why: scope, priority, acceptance criteria | Read, Write, Edit, Glob, Grep, SendMessage |
+| `developer` | Teammate, one per task | Code and tests for one task | Implementation detail within the task | Read, Write, Edit, Glob, Grep, Bash, SendMessage |
+| `reviewer` | Teammate, one per task | Review of one task | Verdict on the change | Read, Glob, Grep, Bash, SendMessage |
 
 ADR means architecture decision record: one short file per decision that constrains how code is written.
 
-The planner is the only agent with the `Agent` tool, so it is the only one that can spawn others. It dispatches the developer and reviewer per task and spawns the product manager to answer escalations. The developer and reviewer cannot spawn anything, which keeps the reviewer read-only and keeps the developer from reviewing its own work. Nesting stays within Claude Code's default depth limit of three layers.
+Only the team lead can spawn or shut down teammates, so the planner is the only agent that can. Its `Agent` tool is limited to the three teammate types. The developer and reviewer cannot spawn anything, and the reviewer has no Write or Edit tool.
 
 ## Flow
 
 1. Write a brief and save it somewhere in the repository, for example `docs/brief.md`.
-2. Ask for the spec: `Use the product-manager subagent to write the product spec from docs/brief.md`. Read `docs/delivery/product-spec.md`, answer its open questions and confirm its assumptions, then edit the spec or ask the product manager to.
-3. Ask for delivery: `Use the planner subagent to plan and deliver docs/delivery/product-spec.md`. The planner reads the codebase, writes the plan, ADRs and task specs, then dispatches each task to the developer and reviewer in dependency order.
-4. Read the planner's final report. Anything under "Needs human" is yours to decide. Answer it, then resume: `Use the planner subagent to continue delivery`.
-5. Commit when you are happy. No agent commits.
+2. Start the planner as shown above and ask for the plan: `Write the spec from docs/brief.md, then plan only`. The planner spawns the product manager, which writes `docs/delivery/product-spec.md` and lists its open questions.
+3. Click into the product manager's pane and answer its questions, or edit the spec yourself. When the spec is ready the planner reads the codebase and writes the plan, ADRs and task specs, then stops.
+4. Read the plan. Then ask for delivery: `Deliver the plan`, or bound it, for example `Deliver tasks T-1 to T-4`. The planner spawns a developer and then a reviewer for each task, up to three tasks at a time.
+5. Read the planner's final report. Anything under "Needs human" is yours to decide. Answer it, then say `continue`.
+6. Commit when you are happy. No agent commits.
 
-You can also run step 3 without step 2; the planner spawns the product manager to write the spec if none exists. You lose the chance to check the spec before planning starts, so prefer the two-step version for anything non-trivial.
+You can type into any pane at any time to redirect that agent. Exiting the planner's session stops every teammate. Nothing is lost: start the planner again and say `continue`, and it carries on from the statuses in the plan with new teammates.
+
+For a long delivery, exit and restart the planner between stages. Its context otherwise grows for the whole session.
+
+## Who runs when
+
+| Teammate | Starts | Shut down |
+| :- | :- | :- |
+| Product manager (`pm`) | When planning starts | When the plan and task specs are written |
+| Product manager (`pm-E<n>`) | When an escalation comes up during delivery | When its decision is applied |
+| Developer (`dev-T<n>`) | When its task is dispatched | When the task is approved or blocked |
+| Reviewer (`rev-T<n>`) | When the developer reports the task done | When the task is approved or blocked |
+
+Each developer and reviewer starts with a fresh context and reads only its own task. A developer stays up through its review so it can fix findings with its context intact.
 
 ## Artefacts
 
-Agents share state through files, not memory. Every run starts with a fresh context and reads what it needs from here.
+Agents share state through files, not memory. A team does not survive its session, so these files are what a new session continues from.
 
 ```text
 docs/delivery/
@@ -41,6 +71,8 @@ docs/delivery/
   reviews/T-<n>.md          reviewer
 ```
 
+These are the only files the agents write outside the code itself. Each agent is told to write nothing else, to keep scratch work out of the repository, and to read only the files its task points to. The reviewer treats any stray new file as a blocker. Reports and reviews of finished tasks are kept as a record for you; no agent reads them again.
+
 To change the location, edit the paths in all four agent files; they are stated in each one's Definitions section.
 
 ## Protocol
@@ -51,6 +83,12 @@ Three structured messages move between agents. Each agent file carries the forma
 - **Escalation** (`E-<n>`), from planner to product manager: same shape, plus a round counter.
 - **Decision** (`E-<n>`), from product manager back: resolve, reject or needs human, with the spec changes made.
 
+How messages travel:
+
+- Each teammate ends its turn with a path and a status line. That final message reaches the planner automatically.
+- The reviewer sends "changes required" findings straight to the task's developer, and the developer tells the reviewer when the fixes are in. The planner sees each verdict but does not relay.
+- Everything else goes through the planner.
+
 Round limits stop the agents arguing in circles:
 
 - Developer and planner: two rounds on one problem, then the planner escalates.
@@ -59,13 +97,20 @@ Round limits stop the agents arguing in circles:
 
 Every plan change must cite the push-back or escalation that caused it, and every spec change gets a change log entry.
 
+Parallel tasks never edit the same file. A file several tasks need goes to one of them or to the group's final integration task.
+
 ## Tuning
 
-- **Model**: add `model: sonnet`, `opus`, `haiku` or `fable` to any frontmatter. Left out, each agent follows Claude Code's subagent model order, which usually means your session's model. A cheaper model on the reviewer is a reasonable first saving; a cheaper model on the planner is not.
-- **Memory**: add `memory: project` to the planner or reviewer to let it keep notes across sessions under `.claude/agent-memory/<name>/`. Note that this grants Write and Edit, which makes the reviewer no longer read-only.
-- **Isolation**: add `isolation: worktree` to the developer to have each task run in its own git worktree.
-- **Turn cap**: add `maxTurns: <n>` to the developer if runs are overrunning; the planner can resume a capped run.
-- **Skills**: add a `skills:` list to preload project conventions (for example a style or API-conventions skill) into the developer and reviewer.
-- **Permissions**: subagents inherit your session's permission mode unless you set `permissionMode` in their frontmatter.
+- **Model**: each definition sets `model`. The planner, product manager and reviewer run on Opus because they make decisions; the developer runs on Sonnet because its task is narrow and fully specified. A teammate's model is fixed when it is spawned.
+- **Permissions**: every teammate starts in the planner session's permission mode, and teammate permission prompts appear in the planner's pane. To cut prompts, pre-approve your test and lint commands under `permissions.allow` in a settings file before you start. `--allowedTools` is not passed on to teammates in tmux panes.
+- **Concurrency**: the planner keeps at most three tasks in flight. Change the number in `planner.md` if you want more panes and can afford the tokens; usage grows with every teammate that is working.
 
-Reference: https://code.claude.com/docs/en/sub-agents
+Things that work for subagents but not for teammates, so do not add them:
+
+- `maxTurns` is ignored. There is no turn cap; watch the panes and press Escape in one to interrupt it.
+- `isolation: worktree` does not isolate a teammate; it runs in the main working directory.
+- `permissionMode` cannot be set per teammate.
+- `skills` in a definition is not applied. Teammates load skills from project and user settings.
+- `SendMessage` must stay in every `tools` list. Without it the planner cannot message or shut down teammates, and a teammate cannot approve its own shutdown.
+
+Reference: https://code.claude.com/docs/en/agent-teams and https://code.claude.com/docs/en/costs#agent-team-token-costs
