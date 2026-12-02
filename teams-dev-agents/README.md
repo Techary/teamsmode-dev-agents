@@ -97,6 +97,8 @@ Round limits stop the agents arguing in circles:
 
 Every plan change must cite the push-back or escalation that caused it, and every spec change gets a change log entry.
 
+Decision records stay few. An ADR covers one architectural subject and is edited in place when the decision is refined; the plan's change log keeps the history. Changes to what the product does or shows are not ADRs: the planner passes them to the product manager, who edits the requirement in the spec.
+
 Parallel tasks never edit the same file. A file several tasks need goes to one of them or to the group's final integration task.
 
 ## Tuning
