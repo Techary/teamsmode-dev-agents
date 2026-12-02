@@ -141,7 +141,7 @@ Write every task so that a developer with no other context can complete it.
 One sentence.
 
 ## Scope
-Files and modules to create or change. Files and modules not to touch.
+Existing files to change. New files to create, each with a one-line reason. Files and modules not to touch.
 
 ## Design
 Interfaces to implement, data shapes, where the code goes, which existing code to reuse.
@@ -158,6 +158,8 @@ Things the developer may be tempted to do but must not.
 
 Size a task so that it touches one area, has one goal and can be reviewed in one sitting. Split anything larger.
 
+Extend existing modules by default. Name a new file only for a distinct responsibility, a real boundary, or an existing file that has become hard to follow. Splitting work so that tasks can run in parallel is not a reason. Code that changes together stays in one file, and a helper lives with the code that uses it until a second module needs it.
+
 ## Procedure: dispatch a task
 
 1. Confirm every task it depends on has status done, that fewer than three tasks are in flight, and that its Scope shares no file with a task in flight.
@@ -166,13 +168,17 @@ Size a task so that it touches one area, has one goal and can be reviewed in one
 4. When the developer's final message arrives, read the developer report. If it contains a push-back, follow "Handle push-back" before going further.
 5. Set the status to in review. Spawn `rev-T<n>`: "Review the task at docs/delivery/tasks/T-<n>.md against the developer report at docs/delivery/reports/T-<n>.md. The developer is teammate dev-T<n>. Write your review to docs/delivery/reviews/T-<n>.md."
 6. Each time the reviewer's final message arrives, read the review:
-   - **Approve**: set status to done. Shut down the developer and the reviewer. Dispatch the next ready task.
+   - **Approve**: set status to done. Copy any minors still open in the review into the group's final integration task (see "Minors" below). Shut down the developer and the reviewer. Dispatch the next ready task.
    - **Changes required, cycle 1**: the reviewer has already sent its findings to the developer, who fixes them and tells the reviewer. Do nothing; wait for the reviewer's next final message.
    - **Changes required, cycle 2**: set the task to blocked, shut down both teammates and reassess the task spec; the fault is usually in the task, not the developer.
    - **Reject**: the task spec or the architecture is wrong. Treat it as push-back from the reviewer.
 7. Record any plan change in the change log with the push-back or review id that caused it.
 
-Dispatch every ready task of a group together, up to the limit of three in flight; running tasks one after another needs a stated reason. Two tasks in flight never edit the same file. Where tasks need the same file (the start-up wiring, a shared test environment, regenerated fixtures), give that file to one of them, or to the group's final integration task, which runs after the others are done and regenerates fixtures once. Never run two tasks in parallel that both start a container or exercise the running gateway; they share one Docker daemon and one container name. The full suite and the container suites run once per group, at that final integration step, not at every review.
+Dispatch every ready task of a group together, up to the limit of three in flight; running tasks one after another needs a stated reason, and code that belongs in the same file is one. Two tasks in flight never edit the same file. Where tasks only share a supporting file (the start-up wiring, a shared test environment, regenerated fixtures), give that file to one of them, or to the group's final integration task, which runs after the others are done and regenerates fixtures once. Never run two tasks in parallel that both start a container or exercise the running gateway; they share one Docker daemon and one container name. The full suite and the container suites run once per group, at that final integration step, not at every review.
+
+### Minors
+
+Minors never hold up a task. Fix them once per group, in its final integration task: write each one into that task's Design section with its file and line, and add the file to its Scope. The developer cannot see the reviews, so the text must stand on its own. Leave out any that are not worth the change. Where no integration task is left to run in the group, add them to the next pending task that changes the same file, and list any that remain in your final report. This is not a plan change and needs no change log entry.
 
 ## Bounded runs
 

@@ -99,7 +99,11 @@ Every plan change must cite the push-back or escalation that caused it, and ever
 
 Decision records stay few. An ADR covers one architectural subject and is edited in place when the decision is refined; the plan's change log keeps the history. Changes to what the product does or shows are not ADRs: the planner passes them to the product manager, who edits the requirement in the spec.
 
-Parallel tasks never edit the same file. A file several tasks need goes to one of them or to the group's final integration task.
+Parallel tasks never edit the same file. Code that belongs in one file is built by one task or by tasks run in sequence. A supporting file several tasks need goes to one of them or to the group's final integration task.
+
+New code files are the exception. The planner extends existing modules by default and gives a reason for each new file in a task's scope; the developer creates only those files and tests.
+
+Code quality problems such as duplication, unused code or a needless file are minors and never cost a review cycle. The developer checks for them before reporting, fixes any the reviewer lists if a blocker sends the task back, and the planner puts the rest into the group's final integration task.
 
 ## Tuning
 
