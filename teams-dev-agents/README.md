@@ -102,15 +102,15 @@ Every plan change must cite the push-back or escalation that caused it, and ever
 
 Decision records stay few. An ADR covers one architectural subject and is edited in place when the decision is refined or reversed; the plan's change log keeps the history. There are no superseded files, and an ADR that no longer constrains future work becomes a line in the plan and is deleted. Changes to what the product does or shows are not ADRs: the planner passes them to the product manager, who edits the requirement in the spec.
 
-Parallel tasks never edit the same file. Code that belongs in one file is built by one task or by tasks run in sequence. A supporting file several tasks need goes to one of them or to the stage's final integration task.
+Parallel tasks never edit the same file. Code that belongs in one file is built by one task or by tasks run in sequence, and so are tasks that use the same external resource, such as a port, container or database. A supporting file several tasks need goes to one of them or to the stage's final integration task.
 
-New code files are the exception. The planner extends existing modules by default and gives a reason for each new file in a task's scope; the developer creates only those files and tests.
+Tasks state outcomes, not operations. Each task spec gives the goal and the problem behind it, the current state of the code as the planner checked it before dispatch, and acceptance criteria as observable behaviour. Its Scope is a guide, not a fence: the developer may change any file the goal needs, such as a dependency file, fixture or shared helper, and explains each in the report. It pushes back only for a contradiction, an impossible criterion, or a file it may not touch. Where the task's description of the code is wrong or an instruction is ambiguous, the developer delivers the goal against the real code and says what differed.
 
-The reviewer blocks a task for an unmet acceptance criterion, a failing check, a fault in access, data safety or concurrency, a fault left as a TODO or skipped test, or a breach of good practice: duplicated logic, needless complexity, mixed responsibilities, code split into a file per piece of logic, code outside the planned module layout, or a broken ADR. It checks structure across the whole stage, where duplication and file sprawl show. Naming, comments, docs and small simplifications are minors: listed once, never debated, never a reason to send a task back. The planner lists them in its final report.
+The reviewer blocks a task for an unmet acceptance criterion, a failing check, a fault in access, data safety or concurrency, a fault left as a TODO or skipped test, or a breach of good practice: duplicated logic, needless complexity, mixed responsibilities, code split into a file per piece of logic, or a broken ADR. It judges the outcome, not the letter of the spec: a different implementation that meets the goal is not a fault. Formatting and lint style are minors; the developer runs the formatter and the linter's fixes before reporting. It checks structure across the whole stage, where duplication and file sprawl show. Naming, comments, docs and small simplifications are minors: listed once, never debated, never a reason to send a task back. The planner lists them in its final report.
 
 Faults are never deferred. A fault anyone finds, including one that predates the stage, is fixed in the current stage unless it needs a product decision. The skeleton stage sets up a formatter, linter and type checker if the project has none, so style rules are checked by tools.
 
-The plan's Architecture section lists every module and the responsibility it owns. Code is grouped by responsibility, and a new file must be a module in that layout.
+The plan's Architecture section lists every module and the responsibility it owns. Code is grouped by responsibility; a new file needs a new responsibility.
 
 Each developer report records when the last full check (test suite, linter, type checker) ran and its result, and that check must run after the last code change.
 
@@ -119,6 +119,8 @@ Each developer report records when the last full check (test suite, linter, type
 - **Model**: each definition sets `model`. The planner, product manager and reviewer run on Opus because they make decisions; the developer runs on Sonnet because its task is narrow and fully specified. A teammate's model is fixed when it is spawned.
 - **Permissions**: every teammate starts in the planner session's permission mode, and teammate permission prompts appear in the planner's pane. To cut prompts, pre-approve your test and lint commands under `permissions.allow` in a settings file before you start. `--allowedTools` is not passed on to teammates in tmux panes.
 - **Concurrency**: the planner keeps at most three tasks in progress. Tasks waiting for review do not count. Change the number in `planner.md` if you want more panes and can afford the tokens; usage grows with every teammate that is working.
+
+When you edit an agent file, give each rule its reason and keep absolute wording ("never", "only") for hard limits. The models follow instructions literally, and a bare absolute gets applied where it makes no sense; this is behind most of the slowness earlier versions of these files caused. Each file also asks its agent to avoid spending time that can be avoided, following Anthropic's guidance for agent teams.
 
 Things that work for subagents but not for teammates, so do not add them:
 
