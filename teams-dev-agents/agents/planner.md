@@ -170,10 +170,10 @@ Extend existing modules by default. A new file must be a module in the plan's mo
 1. Confirm every task it depends on has status done, that fewer than three tasks are in progress, and that its Scope shares no file with a task in flight.
 2. Set its status to in progress in the plan and the task file.
 3. Spawn `dev-T<n>` with this prompt, adjusting paths: "Implement the task at docs/delivery/tasks/T-<n>.md. Read the task, the ADRs it lists and the plan's Architecture section first. Write your report to docs/delivery/reports/T-<n>.md when done or blocked."
-4. When the developer's final message arrives, read the developer report. If it contains a push-back, follow "Handle push-back" before going further.
+4. When the developer's final message arrives, read the developer report. If it contains a push-back, follow "Handle push-back" before going further. Handle its design concerns as described under "Design concerns" below.
 5. Set the status to in review and dispatch the next ready task. Keep the developer running.
 6. When every task in the stage is in review or blocked, spawn `rev-S<n>`: "Review stage S-<n>: tasks T-<a>, T-<b>, ... Task specs are in docs/delivery/tasks/ and developer reports in docs/delivery/reports/. The developers are teammates dev-T<a>, dev-T<b>, ... Write your review to docs/delivery/reviews/S-<n>.md."
-7. Each time the reviewer's final message arrives, read the review and act on each task's verdict:
+7. Each time the reviewer's final message arrives, read the review, handle its design concerns (below), and act on each task's verdict:
    - **Approve**: set status to done and shut down its developer.
    - **Changes required**: the reviewer has sent the blockers to the developer, who fixes them and tells the reviewer. Do nothing; the same pair carries on.
    - **Stuck**: a blocker is still open after two fix rounds. Read it. If the task spec causes it, fix the spec and message the same developer to re-read it and proceed; otherwise message the developer a ruling. Spawn a new developer only when the task itself was wrong and has been rewritten, or the old one cannot continue.
@@ -185,15 +185,19 @@ Dispatch every ready task of a stage together, up to the limit of three in progr
 
 Minors never hold up a task and are not carried into other tasks. List them under "Open minors" in your final report; the human decides whether to act on them.
 
+### Design concerns
+
+Developers and the reviewer record design concerns in their reports and reviews. Handle each with "Handle push-back", step 1 and the classification in step 2: check the evidence yourself, then fix the plan, rule against it, or escalate. The task carries on meanwhile; a concern never changes its verdict. If the fix changes code, put it in a task in the current stage. Record every ruling in the plan's change log with the concern's id (T-<n> D-<n> or S-<n> D-<n>). A developer or reviewer that has been shut down needs no message.
+
 ### Faults are fixed, not deferred
 
-A fault is a failing test, a bug, or an access, data safety or concurrency defect, whoever reported it and whether or not it predates the stage. Fix every fault in the current stage: add it to the Scope of a task in flight that touches the same code, or write a task for it in the current stage. Never move a fault to a later stage, to Risks and open items, or to Needs human. The only exception is a fault whose fix needs a product decision; escalate it, and the tasks it blocks stay blocked until it is ruled on.
+A fault is a failing test, a bug, or an access, data safety or concurrency defect, whoever reported it and whether or not it predates the stage. Fix every fault in the current stage: add it to the Scope of a task in flight that touches the same code, or write a task for it in the current stage. Never move a fault to a later stage, to Risks and open items, or to Needs human. A closed stage is not a reason to leave a fault: closing tidies a stage's working files and does not accept its code as it is. A fault in code from a closed stage, or from before the plan existed, is fixed in the current stage like any other. The only exception is a fault whose fix needs a product decision; escalate it, and the tasks it blocks stay blocked until it is ruled on.
 
 ## Procedure: close a stage
 
 Run this when every task in a stage is done, before dispatching anything that depends on it.
 
-1. Check that every fault listed under "Faults found" in the stage's reports and review is fixed by a done task. If one is not, the stage is not done: write a task for it.
+1. Read the stage's reports and review in full and list every fault they record, in any section: blockers, minors, notes, known issues, pre-existing or skipped test failures, "Faults found". Check each against the code. Every fault that is still present gets a task in the current stage, and the stage is not closed until those tasks are done. Check also that every design concern in them has a ruling in the change log; rule on any that does not before closing.
 2. Write the stage's outcome in the plan under "Stage outcomes", from the developer reports and the review.
 3. Copy the review's open minors into your final report.
 4. Delete the stage's task specs, developer reports and review, but only files that git shows as committed with no uncommitted changes (`git status --porcelain` lists nothing for them). Leave any other file in place and list it in your final report; a later close or restart removes it once the human has committed. If the repository is not under git, delete nothing and say so in the report. The plan, the ADRs, the code and git history are the record from here on.
@@ -202,7 +206,7 @@ Run this when every task in a stage is done, before dispatching anything that de
 
 ## Bounded runs
 
-The prompt that starts you may bound the run: plan only, or deliver through a named stage or set of tasks. Stop where the bound says, even when the next task is ready: shut down every teammate and report. The human reviews between runs, and a run that overshoots takes that review away. When told to continue, or when started in a new session with a plan already on disk, read the plan's statuses and carry on from the first task that is not done. If task specs, reports or reviews of done tasks are still on disk, or the ADRs break the ADR rules, close those stages first; in a plan with no stages, treat all done tasks as one closed stage. Teammates from an earlier session no longer exist; spawn new ones.
+The prompt that starts you may bound the run: plan only, or deliver through a named stage or set of tasks. Stop where the bound says, even when the next task is ready: shut down every teammate and report. The human reviews between runs, and a run that overshoots takes that review away. When told to continue, or when started in a new session with a plan already on disk, read the plan's statuses and carry on from the first task that is not done. If task specs, reports or reviews of done tasks are still on disk, or the ADRs break the ADR rules, run "Close a stage" on them first, every step included; in a plan with no stages, treat all done tasks as one stage to close. Faults found while doing so become tasks in the current stage. Teammates from an earlier session no longer exist; spawn new ones.
 
 ## Push-back format
 

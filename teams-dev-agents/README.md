@@ -79,10 +79,11 @@ To change the location, edit the paths in all four agent files; they are stated 
 
 ## Protocol
 
-Three structured messages move between agents. Each agent file carries the format it sends and receives.
+Four structured messages move between agents. Each agent file carries the format it sends and receives.
 
 - **Push-back** (`P-<n>`), from developer or reviewer to planner: problem, what it blocks, evidence, two or three options with a recommendation. Evidence means a file and line, a quoted requirement, an ADR id or a test result.
 - **Escalation** (`E-<n>`), from planner to product manager: same shape, plus a round counter.
+- **Design concern** (`D-<n>`), in a developer report or the review: a design problem with evidence and a consequence for the product or platform, raised even when the code meets its spec. It never blocks the task; the planner checks it and fixes the plan, rules against it or escalates, and records the ruling before the stage closes.
 - **Decision** (`E-<n>`), from product manager back: resolve, reject or needs human, with the spec changes made.
 
 How messages travel:
